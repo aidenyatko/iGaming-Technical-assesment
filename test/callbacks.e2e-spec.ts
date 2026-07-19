@@ -1,0 +1,103 @@
+import { INestApplication } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+import { DataSource } from 'typeorm';
+import request from 'supertest';
+import { AppModule } from '../src/app.module';
+
+describe('Callbacks e2e', () => {
+  let app: INestApplication;
+  let dataSource: DataSource;
+
+  beforeAll(async () => {
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleFixture.createNestApplication();
+    await app.init();
+    dataSource = app.get(DataSource);
+  });
+
+  beforeEach(async () => {
+    await dataSource.query('DELETE FROM idempotency_keys');
+    await dataSource.query('DELETE FROM raw_events');
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('deduplicates repeated callbacks', async () => {
+    const payload = {
+      paymentId: 'payment-123',
+      status: 'success',
+    };
+
+    const firstResponse = await request(app.getHttpServer())
+      .post('/webhooks/psp/fake')
+      .set('X-Brand-Id', 'brand-a')
+      .set('Idempotency-Key', 'payment-123')
+      .send(payload)
+      .expect(201);
+
+    const secondResponse = await request(app.getHttpServer())
+      .post('/webhooks/psp/fake')
+      .set('X-Brand-Id', 'brand-a')
+      .set('Idempotency-Key', 'payment-123')
+      .send(payload)
+      .expect(201);
+
+    const [{ count: rawEventsCount }] = (await dataSource.query(
+      'SELECT COUNT(*)::int AS count FROM raw_events',
+    )) as Array<{ count: number }>;
+    const [{ count: idempotencyKeysCount }] = (await dataSource.query(
+      'SELECT COUNT(*)::int AS count FROM idempotency_keys',
+    )) as Array<{ count: number }>;
+
+    expect(firstResponse.body).toEqual({ accepted: true, duplicate: false });
+    expect(secondResponse.body).toEqual({ accepted: true, duplicate: true });
+    expect(rawEventsCount).toBe(1);
+    expect(idempotencyKeysCount).toBe(1);
+  });
+
+  it('keeps idempotency scoped to tenant', async () => {
+    const payload = {
+      paymentId: 'payment-123',
+      status: 'success',
+    };
+
+    await request(app.getHttpServer())
+      .post('/webhooks/psp/fake')
+      .set('X-Brand-Id', 'brand-a')
+      .set('Idempotency-Key', 'payment-123')
+      .send(payload)
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .post('/webhooks/psp/fake')
+      .set('X-Brand-Id', 'brand-a')
+      .set('Idempotency-Key', 'payment-123')
+      .send(payload)
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .post('/webhooks/psp/fake')
+      .set('X-Brand-Id', 'brand-b')
+      .set('Idempotency-Key', 'payment-123')
+      .send(payload)
+      .expect(201);
+
+    const rows = (await dataSource.query(
+      'SELECT brand_id AS "brandId", COUNT(*)::int AS count FROM raw_events GROUP BY brand_id ORDER BY brand_id',
+    )) as Array<{ brandId: string; count: number }>;
+    const [{ count: totalCount }] = (await dataSource.query(
+      'SELECT COUNT(*)::int AS count FROM raw_events',
+    )) as Array<{ count: number }>;
+
+    expect(rows).toEqual([
+      { brandId: 'brand-a', count: 1 },
+      { brandId: 'brand-b', count: 1 },
+    ]);
+    expect(totalCount).toBe(2);
+  });
+});
