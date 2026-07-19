@@ -4,20 +4,11 @@ import { ReceiveCallbackUseCase } from './receive-callback.use-case';
 
 describe('ReceiveCallbackUseCase', () => {
   it('persists a new raw event', async () => {
-    const execute = jest.fn().mockResolvedValue({
-      identifiers: [{ id: 'idempotency-id' }],
-    });
+    const query = jest.fn().mockResolvedValue([{ id: 'idempotency-id' }]);
     const save = jest.fn().mockResolvedValue({ id: 'raw-event-id' });
     const update = jest.fn().mockResolvedValue(undefined);
     const manager = {
-      createQueryBuilder: jest.fn().mockReturnValue({
-        insert: jest.fn().mockReturnThis(),
-        into: jest.fn().mockReturnThis(),
-        values: jest.fn().mockReturnThis(),
-        orIgnore: jest.fn().mockReturnThis(),
-        returning: jest.fn().mockReturnThis(),
-        execute,
-      }),
+      query,
       create: jest.fn((_entity, value) => value),
       save,
       update,
@@ -38,6 +29,12 @@ describe('ReceiveCallbackUseCase', () => {
     });
 
     expect(result).toEqual({ accepted: true, duplicate: false });
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('ON CONFLICT'), [
+      'brand-a',
+      'PSP',
+      'fake',
+      'payment-123',
+    ]);
     expect(save).toHaveBeenCalledWith(
       expect.objectContaining({
         brandId: 'brand-a',

@@ -15,21 +15,17 @@ export class ReceiveCallbackUseCase {
 
   async execute(input: ReceiveCallbackInput): Promise<ReceiveCallbackResult> {
     return this.dataSource.transaction(async (manager) => {
-      const insertResult = await manager
-        .createQueryBuilder()
-        .insert()
-        .into(IdempotencyKeyEntity)
-        .values({
-          brandId: input.brandId,
-          source: input.source,
-          provider: input.provider,
-          key: input.idempotencyKey,
-        })
-        .orIgnore()
-        .returning(['id'])
-        .execute();
+      const insertRows = (await manager.query(
+        `
+          INSERT INTO idempotency_keys (brand_id, source, provider, key)
+          VALUES ($1, $2, $3, $4)
+          ON CONFLICT (brand_id, source, provider, key) DO NOTHING
+          RETURNING id
+        `,
+        [input.brandId, input.source, input.provider, input.idempotencyKey],
+      )) as Array<{ id: string }>;
 
-      const insertedId = insertResult.identifiers[0]?.id as string | undefined;
+      const insertedId = insertRows[0]?.id;
 
       if (!insertedId) {
         return {
