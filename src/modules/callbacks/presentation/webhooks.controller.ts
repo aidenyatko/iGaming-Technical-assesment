@@ -60,7 +60,11 @@ export class WebhooksController {
       provider,
       idempotencyKey,
       payload,
-      headers,
+      headers: {
+        'x-brand-id': brandId,
+        'idempotency-key': idempotencyKey,
+        'x-correlation-id': correlationId ?? '',
+      },
       correlationId: correlationId ?? '',
     });
   }
