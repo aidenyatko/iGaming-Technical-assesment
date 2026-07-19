@@ -26,7 +26,10 @@ Small NestJS backend service for identity basics, safe callback ingestion, and f
 
 ## Run With Docker
 
+From a clean checkout:
+
 ```bash
+cp .env.example .env
 docker compose up -d --build
 docker compose exec app npm run migration:run
 ```
@@ -61,9 +64,44 @@ docker compose exec app npm run migration:run
 npm run test:e2e
 ```
 
+## Clean Reviewer Flow
+
+Use this when you want to verify the project exactly like a reviewer with a fresh database:
+
+```bash
+docker compose down -v
+docker compose up -d --build
+docker compose exec app npm run migration:run
+npm run lint
+npm test -- --runInBand
+npm run build
+npm run test:e2e
+```
+
+Then open:
+
+```text
+http://localhost:3000/health
+http://localhost:3000/docs
+http://localhost:3000/docs-json
+```
+
+Manual API examples are documented in `API.md`.
+
 ## Environment
 
 Docker Compose provides the runtime environment directly.
 
 For local runs, copy `.env.example` to `.env` and adjust values if needed.
+
+Default Docker values:
+
+```text
+PORT=3000
+DB_HOST=postgres
+DB_PORT=5432
+DB_USERNAME=app_user
+DB_PASSWORD=app_password
+DB_DATABASE=app_db
+```
 
