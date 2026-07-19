@@ -51,6 +51,16 @@ npm test -- --runInBand
 npm run build
 ```
 
+## E2E Checks
+
+Run Docker and migrations first:
+
+```bash
+docker compose up -d --build
+docker compose exec app npm run migration:run
+npm run test:e2e
+```
+
 ## Environment
 
 Docker Compose provides the runtime environment directly.

@@ -66,3 +66,9 @@ Only a newly inserted idempotency key is allowed to create a `raw_events` row.
 
 Callback adapters do not update balances directly.
 
+## Test Coverage
+
+The assessment tests cover callback business logic, duplicate callback idempotency, and tenant-scoped idempotency.
+
+The e2e callback tests expect PostgreSQL to be running with migrations applied.
+
