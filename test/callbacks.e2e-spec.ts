@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
-import request from 'supertest';
+import * as request from 'supertest';
 
 process.env.PORT = '3000';
 process.env.DB_HOST = 'localhost';
