@@ -2,6 +2,14 @@ import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
 import request from 'supertest';
+
+process.env.PORT = '3000';
+process.env.DB_HOST = 'localhost';
+process.env.DB_PORT = '5432';
+process.env.DB_USERNAME = 'app_user';
+process.env.DB_PASSWORD = 'app_password';
+process.env.DB_DATABASE = 'app_db';
+
 import { AppModule } from '../src/app.module';
 
 describe('Callbacks e2e', () => {
@@ -24,7 +32,7 @@ describe('Callbacks e2e', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
   });
 
   it('deduplicates repeated callbacks', async () => {
