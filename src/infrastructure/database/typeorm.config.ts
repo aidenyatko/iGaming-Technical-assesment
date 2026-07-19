@@ -3,6 +3,9 @@ import { DataSource, DataSourceOptions } from 'typeorm';
 
 config();
 
+const runtimeEntities = [__dirname + '/../../**/*.entity{.ts,.js}'];
+const runtimeMigrations = [__dirname + '/migrations/*{.ts,.js}'];
+
 export const typeOrmOptions: DataSourceOptions = {
   type: 'postgres',
   host: process.env.DB_HOST ?? 'localhost',
@@ -10,8 +13,8 @@ export const typeOrmOptions: DataSourceOptions = {
   username: process.env.DB_USERNAME ?? 'app_user',
   password: process.env.DB_PASSWORD ?? 'app_password',
   database: process.env.DB_DATABASE ?? 'app_db',
-  entities: ['dist/**/*.entity.js'],
-  migrations: ['dist/infrastructure/database/migrations/*.js'],
+  entities: runtimeEntities,
+  migrations: runtimeMigrations,
   synchronize: false,
 };
 

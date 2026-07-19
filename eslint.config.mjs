@@ -16,10 +16,14 @@ export default [
       globals: {
         console: 'readonly',
         process: 'readonly',
+        __dirname: 'readonly',
         describe: 'readonly',
         beforeEach: 'readonly',
+        beforeAll: 'readonly',
+        afterAll: 'readonly',
         it: 'readonly',
         expect: 'readonly',
+        jest: 'readonly',
       },
     },
     plugins: {
