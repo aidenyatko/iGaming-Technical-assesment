@@ -87,6 +87,73 @@ Response:
 }
 ```
 
+## PSP Callback
+
+```http
+POST /webhooks/psp/fake
+Content-Type: application/json
+X-Brand-Id: brand-a
+Idempotency-Key: payment-123
+X-Correlation-Id: psp-example
+```
+
+Request:
+
+```json
+{
+  "paymentId": "payment-123",
+  "status": "success",
+  "amount": 100
+}
+```
+
+First response:
+
+```json
+{
+  "accepted": true,
+  "duplicate": false
+}
+```
+
+Duplicate response:
+
+```json
+{
+  "accepted": true,
+  "duplicate": true
+}
+```
+
+## GSP Callback
+
+```http
+POST /webhooks/gsp/fake
+Content-Type: application/json
+X-Brand-Id: brand-a
+Idempotency-Key: round-123
+X-Correlation-Id: gsp-example
+```
+
+Request:
+
+```json
+{
+  "roundId": "round-123",
+  "status": "finished",
+  "winAmount": 25
+}
+```
+
+Response:
+
+```json
+{
+  "accepted": true,
+  "duplicate": false
+}
+```
+
 ## Structured Error
 
 Example duplicate registration response:
