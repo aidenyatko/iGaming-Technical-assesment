@@ -6,10 +6,11 @@ import { SessionEntity } from './infrastructure/entities/session.entity';
 import { UserEntity } from './infrastructure/entities/user.entity';
 import { IdentityController } from './presentation/identity.controller';
 import { SessionGuard } from './presentation/guards/session.guard';
+import { ProfileController } from './presentation/profile.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([UserEntity, SessionEntity])],
-  controllers: [IdentityController],
+  controllers: [IdentityController, ProfileController],
   providers: [IdentityService, SessionGuard, SessionTokenService],
 })
 export class IdentityModule {}

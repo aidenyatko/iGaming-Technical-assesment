@@ -19,6 +19,12 @@ type LoginResponse = {
   expiresAt: string;
 };
 
+type ProfileResponse = {
+  id: string;
+  brandId: string;
+  email: string;
+};
+
 @Injectable()
 export class IdentityService {
   private readonly sessionTtlMs = 1000 * 60 * 60 * 24;
@@ -97,4 +103,22 @@ export class IdentityService {
     };
   }
 
+  async getProfile(userId: string, brandId: string): Promise<ProfileResponse | null> {
+    const user = await this.usersRepository.findOne({
+      where: {
+        id: userId,
+        brandId,
+      },
+    });
+
+    if (!user) {
+      return null;
+    }
+
+    return {
+      id: user.id,
+      brandId: user.brandId,
+      email: user.email,
+    };
+  }
 }

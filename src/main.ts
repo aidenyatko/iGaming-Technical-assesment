@@ -14,6 +14,7 @@ async function bootstrap(): Promise<void> {
     .addBearerAuth()
     .addTag('health')
     .addTag('auth')
+    .addTag('profile')
     .build();
   const document = SwaggerModule.createDocument(app, swaggerConfig);
 
