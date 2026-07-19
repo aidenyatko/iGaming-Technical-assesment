@@ -28,6 +28,10 @@ Only `sha256(token)` is stored in the `sessions` table.
 
 This uses the required `sessions` table directly and avoids storing plain session tokens.
 
+`GET /profile/me` resolves the session from the bearer token and loads the user by both `id` and `brandId`.
+
+This keeps tenant checks explicit even after authentication.
+
 ## Password Storage
 
 Passwords are hashed with bcrypt before storage.

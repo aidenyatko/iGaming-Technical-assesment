@@ -1,12 +1,12 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
-import { randomBytes, createHash } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { SessionEntity } from '../infrastructure/entities/session.entity';
 import { UserEntity } from '../infrastructure/entities/user.entity';
 import { LoginRequestDto } from '../presentation/dto/login-request.dto';
 import { RegisterRequestDto } from '../presentation/dto/register-request.dto';
+import { SessionTokenService } from './session-token.service';
 
 type RegisteredUserResponse = {
   id: string;
@@ -19,6 +19,12 @@ type LoginResponse = {
   expiresAt: string;
 };
 
+type ProfileResponse = {
+  id: string;
+  brandId: string;
+  email: string;
+};
+
 @Injectable()
 export class IdentityService {
   private readonly sessionTtlMs = 1000 * 60 * 60 * 24;
@@ -28,6 +34,7 @@ export class IdentityService {
     private readonly usersRepository: Repository<UserEntity>,
     @InjectRepository(SessionEntity)
     private readonly sessionsRepository: Repository<SessionEntity>,
+    private readonly sessionTokenService: SessionTokenService,
   ) {}
 
   async register(input: RegisterRequestDto): Promise<RegisteredUserResponse> {
@@ -77,8 +84,8 @@ export class IdentityService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const token = randomBytes(32).toString('hex');
-    const tokenHash = this.hashToken(token);
+    const token = this.sessionTokenService.generateToken();
+    const tokenHash = this.sessionTokenService.hashToken(token);
     const expiresAt = new Date(Date.now() + this.sessionTtlMs);
 
     await this.sessionsRepository.save(
@@ -96,7 +103,22 @@ export class IdentityService {
     };
   }
 
-  private hashToken(token: string): string {
-    return createHash('sha256').update(token).digest('hex');
+  async getProfile(userId: string, brandId: string): Promise<ProfileResponse | null> {
+    const user = await this.usersRepository.findOne({
+      where: {
+        id: userId,
+        brandId,
+      },
+    });
+
+    if (!user) {
+      return null;
+    }
+
+    return {
+      id: user.id,
+      brandId: user.brandId,
+      email: user.email,
+    };
   }
 }

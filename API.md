@@ -69,6 +69,24 @@ Response:
 }
 ```
 
+## Profile
+
+```http
+GET /profile/me
+Authorization: Bearer <token>
+X-Correlation-Id: profile-example
+```
+
+Response:
+
+```json
+{
+  "id": "6b4d1e51-78cd-44d3-8c12-9a4fdbebd132",
+  "brandId": "brand-a",
+  "email": "user@example.com"
+}
+```
+
 ## Structured Error
 
 Example duplicate registration response:
