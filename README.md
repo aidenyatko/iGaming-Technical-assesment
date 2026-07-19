@@ -12,6 +12,7 @@ Small NestJS backend service for identity basics, safe callback ingestion, and f
 - Identity endpoints:
   - `POST /auth/register`
   - `POST /auth/login`
+  - `GET /profile/me`
 - Swagger UI at `GET /docs`.
 
 ## Requirements
