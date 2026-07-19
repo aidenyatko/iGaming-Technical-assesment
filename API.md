@@ -42,6 +42,15 @@ Response:
 }
 ```
 
+Curl:
+
+```bash
+curl -X POST http://localhost:3000/auth/register \
+  -H "Content-Type: application/json" \
+  -H "X-Correlation-Id: register-example" \
+  -d '{"brandId":"brand-a","email":"user@example.com","password":"strong-password"}'
+```
+
 ## Login
 
 ```http
@@ -69,6 +78,15 @@ Response:
 }
 ```
 
+Curl:
+
+```bash
+curl -X POST http://localhost:3000/auth/login \
+  -H "Content-Type: application/json" \
+  -H "X-Correlation-Id: login-example" \
+  -d '{"brandId":"brand-a","email":"user@example.com","password":"strong-password"}'
+```
+
 ## Profile
 
 ```http
@@ -85,6 +103,14 @@ Response:
   "brandId": "brand-a",
   "email": "user@example.com"
 }
+```
+
+Curl:
+
+```bash
+curl http://localhost:3000/profile/me \
+  -H "Authorization: Bearer <token>" \
+  -H "X-Correlation-Id: profile-example"
 ```
 
 ## PSP Callback
@@ -107,6 +133,17 @@ Request:
 }
 ```
 
+Curl:
+
+```bash
+curl -X POST http://localhost:3000/webhooks/psp/fake \
+  -H "Content-Type: application/json" \
+  -H "X-Brand-Id: brand-a" \
+  -H "Idempotency-Key: payment-123" \
+  -H "X-Correlation-Id: psp-example" \
+  -d '{"paymentId":"payment-123","status":"success","amount":100}'
+```
+
 First response:
 
 ```json
@@ -124,6 +161,8 @@ Duplicate response:
   "duplicate": true
 }
 ```
+
+Duplicate means the same `X-Brand-Id`, source, provider, and `Idempotency-Key` were already accepted.
 
 ## GSP Callback
 
@@ -145,7 +184,39 @@ Request:
 }
 ```
 
+Curl:
+
+```bash
+curl -X POST http://localhost:3000/webhooks/gsp/fake \
+  -H "Content-Type: application/json" \
+  -H "X-Brand-Id: brand-a" \
+  -H "Idempotency-Key: round-123" \
+  -H "X-Correlation-Id: gsp-example" \
+  -d '{"roundId":"round-123","status":"finished","winAmount":25}'
+```
+
 Response:
+
+```json
+{
+  "accepted": true,
+  "duplicate": false
+}
+```
+
+## Tenant-Scoped Idempotency
+
+This is allowed because the key belongs to another brand:
+
+```bash
+curl -X POST http://localhost:3000/webhooks/psp/fake \
+  -H "Content-Type: application/json" \
+  -H "X-Brand-Id: brand-b" \
+  -H "Idempotency-Key: payment-123" \
+  -d '{"paymentId":"payment-123","status":"success","amount":100}'
+```
+
+Expected response:
 
 ```json
 {

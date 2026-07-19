@@ -6,6 +6,13 @@ The project is implemented as a NestJS modular monolith.
 
 This keeps the assessment practical while still leaving clear boundaries for future service extraction.
 
+The current module boundaries are:
+
+- `identity` owns registration, login, sessions, and profile authentication.
+- `callbacks` owns raw PSP/GSP event ingestion.
+- `common` owns cross-cutting HTTP errors and correlation IDs.
+- `infrastructure/database` owns TypeORM configuration and migrations.
+
 ## PostgreSQL And TypeORM
 
 PostgreSQL is used because the assessment requires reliable persistence, tenant isolation, and idempotency constraints.
@@ -54,6 +61,10 @@ Callback implementation will persist incoming PSP/GSP events first and avoid dir
 
 Future ledger integration can process raw events asynchronously.
 
+This is intentional: webhook handlers are adapters, not wallet business logic.
+
+They should accept, deduplicate, and store facts. Balance changes should happen later in a ledger flow that can be retried and audited.
+
 ## Callback Idempotency
 
 Callback idempotency is scoped by `brandId + source + provider + key`.
@@ -65,6 +76,32 @@ If the unique constraint rejects the insert, the callback is treated as a safe d
 Only a newly inserted idempotency key is allowed to create a `raw_events` row.
 
 Callback adapters do not update balances directly.
+
+The current implementation uses PostgreSQL `INSERT ... ON CONFLICT DO NOTHING RETURNING id` inside a transaction.
+
+This avoids the unsafe pattern where the application first checks for a key and inserts later.
+
+## Future Queue And Ledger
+
+The next production step would be to publish accepted raw events to RabbitMQ, Kafka, or another durable queue.
+
+A ledger worker could then:
+
+- read raw events;
+- validate provider-specific payloads;
+- create immutable ledger entries;
+- update balances from ledger entries;
+- mark raw events as processed or failed.
+
+This keeps callback acceptance fast and makes money movement auditable.
+
+## Webhook Tenant Security
+
+For this assessment, `X-Brand-Id` is accepted as tenant input.
+
+In production, this should be derived from trusted provider credentials, webhook signature configuration, or provider-specific endpoint configuration.
+
+The request header is useful for local testing, but it should not be the only tenant trust boundary in a real money system.
 
 ## Test Coverage
 
