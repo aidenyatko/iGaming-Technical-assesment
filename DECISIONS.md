@@ -54,3 +54,15 @@ Callback implementation will persist incoming PSP/GSP events first and avoid dir
 
 Future ledger integration can process raw events asynchronously.
 
+## Callback Idempotency
+
+Callback idempotency is scoped by `brandId + source + provider + key`.
+
+The application first inserts an idempotency key inside a database transaction.
+
+If the unique constraint rejects the insert, the callback is treated as a safe duplicate.
+
+Only a newly inserted idempotency key is allowed to create a `raw_events` row.
+
+Callback adapters do not update balances directly.
+

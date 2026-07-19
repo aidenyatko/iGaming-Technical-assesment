@@ -15,6 +15,7 @@ async function bootstrap(): Promise<void> {
     .addTag('health')
     .addTag('auth')
     .addTag('profile')
+    .addTag('webhooks')
     .build();
   const document = SwaggerModule.createDocument(app, swaggerConfig);
 

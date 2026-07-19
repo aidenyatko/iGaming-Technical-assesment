@@ -5,6 +5,7 @@ import { AppService } from './app.service';
 import { CorrelationIdMiddleware } from './common/middleware/correlation-id.middleware';
 import { validateEnvironment } from './infrastructure/config/env.validation';
 import { DatabaseModule } from './infrastructure/database/database.module';
+import { CallbacksModule } from './modules/callbacks/callbacks.module';
 import { IdentityModule } from './modules/identity/identity.module';
 
 @Module({
@@ -15,6 +16,7 @@ import { IdentityModule } from './modules/identity/identity.module';
     }),
     DatabaseModule,
     IdentityModule,
+    CallbacksModule,
   ],
   controllers: [AppController],
   providers: [AppService],
