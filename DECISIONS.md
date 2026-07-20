@@ -125,7 +125,7 @@ The shared secret is an assessment-friendly trust boundary, not a complete PSP/G
 
 ## Test Coverage
 
-The assessment tests cover callback business logic, duplicate callback idempotency, and tenant-scoped idempotency.
+The assessment tests cover callback business logic, duplicate callback idempotency, tenant-scoped idempotency, and authenticated profile isolation between brands.
 
 The e2e callback tests expect PostgreSQL to be running with migrations applied.
 

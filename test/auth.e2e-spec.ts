@@ -88,4 +88,42 @@ describe('Auth e2e', () => {
       .set('Authorization', `Bearer ${token}`)
       .expect(401);
   });
+
+  it('keeps profiles isolated between brands with the same email', async () => {
+    const email = 'shared@example.com';
+    const password = 'strong-password';
+
+    await dataSource.query(`DELETE FROM users WHERE brand_id IN ('test-tenant-a', 'test-tenant-b')`);
+
+    await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ brandId: 'test-tenant-a', email, password })
+      .expect(201);
+    await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ brandId: 'test-tenant-b', email, password })
+      .expect(201);
+
+    const brandALogin = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ brandId: 'test-tenant-a', email, password })
+      .expect(201);
+    const brandBLogin = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ brandId: 'test-tenant-b', email, password })
+      .expect(201);
+
+    const brandAProfile = await request(app.getHttpServer())
+      .get('/profile/me')
+      .set('Authorization', `Bearer ${brandALogin.body.token as string}`)
+      .expect(200);
+    const brandBProfile = await request(app.getHttpServer())
+      .get('/profile/me')
+      .set('Authorization', `Bearer ${brandBLogin.body.token as string}`)
+      .expect(200);
+
+    expect(brandAProfile.body).toMatchObject({ brandId: 'test-tenant-a', email });
+    expect(brandBProfile.body).toMatchObject({ brandId: 'test-tenant-b', email });
+    expect(brandAProfile.body.id).not.toBe(brandBProfile.body.id);
+  });
 });
