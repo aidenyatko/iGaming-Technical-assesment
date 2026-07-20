@@ -69,6 +69,8 @@ If the client does not provide one, the application generates a UUID.
 
 The correlation ID is returned in response headers, included in structured errors, and written to logs.
 
+Request logs are emitted as JSON with `correlationId`, `method`, `path`, `statusCode`, and `durationMs`.
+
 ## Future Callback Processing
 
 The database already contains `raw_events` and `idempotency_keys`.

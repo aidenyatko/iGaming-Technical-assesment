@@ -10,13 +10,20 @@ export class CorrelationIdMiddleware implements NestMiddleware {
 
   use(request: Request, response: Response, next: NextFunction): void {
     const correlationId = this.getCorrelationId(request);
+    const startedAt = Date.now();
 
     request.headers[CORRELATION_ID_HEADER] = correlationId;
     response.setHeader(CORRELATION_ID_HEADER, correlationId);
 
     response.on('finish', () => {
       this.logger.log(
-        `[${correlationId}] ${request.method} ${request.originalUrl} ${response.statusCode}`,
+        JSON.stringify({
+          correlationId,
+          method: request.method,
+          path: request.originalUrl,
+          statusCode: response.statusCode,
+          durationMs: Date.now() - startedAt,
+        }),
       );
     });
 
