@@ -99,6 +99,10 @@ The current implementation uses PostgreSQL `INSERT ... ON CONFLICT DO NOTHING RE
 
 This avoids the unsafe pattern where the application first checks for a key and inserts later.
 
+`raw_events.headers` stores an explicit audit whitelist: tenant header, idempotency key, correlation id, provider signature, provider delivery id, user agent, and content type.
+
+Webhook secrets are never stored in plain text; the audit value is redacted.
+
 ## Future Queue And Ledger
 
 The next production step would be to publish accepted raw events to RabbitMQ, Kafka, or another durable queue.

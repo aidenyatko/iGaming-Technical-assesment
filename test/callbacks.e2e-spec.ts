@@ -225,4 +225,32 @@ describe('Callbacks e2e', () => {
     expect(headerNames.filter((name) => name === 'idempotency-key')).toHaveLength(1);
     expect(headerNames.filter((name) => name === 'x-webhook-secret')).toHaveLength(1);
   });
+
+  it('stores audit-critical provider headers', async () => {
+    await request(app.getHttpServer())
+      .post('/webhooks/psp/fake')
+      .set('X-Brand-Id', 'test-brand-a')
+      .set('Idempotency-Key', 'audit-headers-1')
+      .set('X-Webhook-Secret', 'local-webhook-secret')
+      .set('X-Provider-Signature', 'provider-signature')
+      .set('X-Provider-Delivery-Id', 'delivery-1')
+      .send({ ok: true })
+      .expect(202);
+
+    const [row] = (await dataSource.query(
+      `
+        SELECT headers
+        FROM raw_events
+        WHERE brand_id = 'test-brand-a' AND idempotency_key = 'audit-headers-1'
+      `,
+    )) as Array<{ headers: Record<string, string> }>;
+
+    expect(row.headers).toMatchObject({
+      'x-brand-id': 'test-brand-a',
+      'idempotency-key': 'audit-headers-1',
+      'x-provider-signature': 'provider-signature',
+      'x-provider-delivery-id': 'delivery-1',
+      'x-webhook-secret': '[redacted]',
+    });
+  });
 });
