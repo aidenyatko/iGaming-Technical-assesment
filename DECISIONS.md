@@ -19,6 +19,12 @@ PostgreSQL is used because the assessment requires reliable persistence, tenant 
 
 TypeORM migrations are used instead of automatic schema synchronization.
 
+## Docker Runtime
+
+Docker Compose builds the NestJS project and starts the compiled app with `npm run start:prod`.
+
+This keeps the reviewer flow deterministic and avoids dev watch mode inside Docker.
+
 ## Tenant Isolation
 
 Tenant context is represented by `brandId`.
