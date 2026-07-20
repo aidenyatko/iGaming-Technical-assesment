@@ -12,6 +12,7 @@ process.env.DB_DATABASE = 'app_db';
 process.env.WEBHOOK_SECRET = 'local-webhook-secret';
 
 import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.bootstrap';
 
 describe('Auth e2e', () => {
   let app: INestApplication;
@@ -23,6 +24,7 @@ describe('Auth e2e', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    configureApp(app);
     await app.init();
     dataSource = app.get(DataSource);
   });
@@ -54,6 +56,24 @@ describe('Auth e2e', () => {
     expect(statuses.filter((status) => status === 409)).toHaveLength(9);
     expect(statuses.every((status) => status === 201 || status === 409)).toBe(true);
     expect(usersCount).toBe(1);
+  });
+
+  it('uses runtime validation pipe in e2e', async () => {
+    await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({
+        brandId: 'test-runtime-validation',
+        email: 'runtime-validation@example.com',
+        password: 'strong-password',
+        unexpected: true,
+      })
+      .expect(400)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({
+          code: 'VALIDATION_ERROR',
+          message: 'Request validation failed',
+        });
+      });
   });
 
   it('revokes current session on logout', async () => {

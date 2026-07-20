@@ -12,6 +12,7 @@ process.env.DB_DATABASE = 'app_db';
 process.env.WEBHOOK_SECRET = 'local-webhook-secret';
 
 import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.bootstrap';
 
 describe('Callbacks e2e', () => {
   let app: INestApplication;
@@ -23,6 +24,7 @@ describe('Callbacks e2e', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    configureApp(app);
     await app.init();
     dataSource = app.get(DataSource);
   });
