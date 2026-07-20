@@ -31,7 +31,7 @@ export class CreateInitialSchema1720000000000 implements MigrationInterface {
         CONSTRAINT "fk_sessions_user_id" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE
       )
     `);
-    await queryRunner.query(`CREATE UNIQUE INDEX "idx_sessions_token_hash" ON "sessions" ("token_hash")`);
+    await queryRunner.query(`CREATE INDEX "idx_sessions_token_hash" ON "sessions" ("token_hash")`);
     await queryRunner.query(`CREATE INDEX "idx_sessions_user_brand" ON "sessions" ("user_id", "brand_id")`);
     await queryRunner.query(`
       CREATE TABLE "raw_events" (
@@ -61,7 +61,6 @@ export class CreateInitialSchema1720000000000 implements MigrationInterface {
         "source" "callback_source" NOT NULL,
         "provider" varchar(80) NOT NULL,
         "key" varchar(160) NOT NULL,
-        "request_hash" varchar(64) NOT NULL,
         "raw_event_id" uuid,
         "created_at" timestamptz NOT NULL DEFAULT now(),
         CONSTRAINT "uq_idempotency_keys_scope_key" UNIQUE ("brand_id", "source", "provider", "key"),
