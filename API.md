@@ -10,7 +10,8 @@ Response:
 
 ```json
 {
-  "status": "ok"
+  "status": "ok",
+  "database": "ready"
 }
 ```
 

@@ -11,11 +11,12 @@ export class AppController {
     schema: {
       example: {
         status: 'ok',
+        database: 'ready',
       },
     },
   })
   @Get('health')
-  getHealth(): { status: string } {
+  getHealth(): Promise<{ status: string; database: string }> {
     return this.appService.getHealth();
   }
 }

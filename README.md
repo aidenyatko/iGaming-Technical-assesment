@@ -88,6 +88,8 @@ http://localhost:3000/docs-json
 
 Manual API examples are documented in `API.md`.
 
+`GET /health` is a readiness check: it returns `503` until the required database tables exist.
+
 ## Environment
 
 Docker Compose provides the runtime environment directly.
