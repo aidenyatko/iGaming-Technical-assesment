@@ -103,12 +103,7 @@ export class WebhooksController {
       provider,
       idempotencyKey,
       payload,
-      headers: {
-        'x-brand-id': brandId,
-        'idempotency-key': idempotencyKey,
-        'x-webhook-secret': '[redacted]',
-        'x-correlation-id': correlationId ?? '',
-      },
+      headers: this.buildAuditHeaders(headers),
       correlationId: correlationId ?? '',
     });
   }
@@ -138,6 +133,29 @@ export class WebhooksController {
     }
 
     return value;
+  }
+
+  private buildAuditHeaders(headers: CallbackHeaders): Record<string, string> {
+    const auditHeaderNames = [
+      'x-brand-id',
+      'idempotency-key',
+      'x-correlation-id',
+      'x-provider-signature',
+      'x-provider-delivery-id',
+      'user-agent',
+      'content-type',
+    ];
+    const auditHeaders = Object.fromEntries(
+      auditHeaderNames
+        .map((name) => [name, this.getSingleHeader(headers, name)] as const)
+        .filter((entry): entry is readonly [string, string] => Boolean(entry[1])),
+    );
+
+    if (headers['x-webhook-secret']) {
+      auditHeaders['x-webhook-secret'] = '[redacted]';
+    }
+
+    return auditHeaders;
   }
 
   private assertWebhookSecret(webhookSecret: string | undefined): void {
