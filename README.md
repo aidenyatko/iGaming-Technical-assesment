@@ -31,10 +31,11 @@ From a clean checkout:
 ```bash
 cp .env.example .env
 docker compose up -d --build
-docker compose exec app npm run migration:run
 ```
 
 The app container runs the compiled NestJS app with `npm run start:prod`.
+
+Docker Compose waits for PostgreSQL, runs migrations, and then starts the API.
 
 The API is available at:
 
@@ -62,7 +63,6 @@ Run Docker and migrations first:
 
 ```bash
 docker compose up -d --build
-docker compose exec app npm run migration:run
 npm run test:e2e
 ```
 
@@ -73,7 +73,6 @@ Use this when you want to verify the project exactly like a reviewer with a fres
 ```bash
 docker compose down -v
 docker compose up -d --build
-docker compose exec app npm run migration:run
 npm run lint
 npm test -- --runInBand
 npm run build
