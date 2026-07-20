@@ -1,4 +1,13 @@
-import { BadRequestException, Body, Controller, Headers, Param, Post } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+} from '@nestjs/common';
 import { ApiAcceptedResponse, ApiHeader, ApiParam, ApiTags } from '@nestjs/swagger';
 import { ErrorCode } from '../../../common/errors/error-code.enum';
 import { ReceiveCallbackUseCase } from '../application/receive-callback.use-case';
@@ -19,6 +28,7 @@ export class WebhooksController {
   @ApiHeader({ name: 'X-Brand-Id', example: 'brand-a' })
   @ApiHeader({ name: 'Idempotency-Key', example: 'payment-123' })
   @ApiAcceptedResponse({ type: CallbackResponseDto })
+  @HttpCode(HttpStatus.ACCEPTED)
   @Post('psp/:provider')
   receivePspCallback(
     @Param('provider') provider: string,
@@ -32,6 +42,7 @@ export class WebhooksController {
   @ApiHeader({ name: 'X-Brand-Id', example: 'brand-a' })
   @ApiHeader({ name: 'Idempotency-Key', example: 'round-123' })
   @ApiAcceptedResponse({ type: CallbackResponseDto })
+  @HttpCode(HttpStatus.ACCEPTED)
   @Post('gsp/:provider')
   receiveGspCallback(
     @Param('provider') provider: string,

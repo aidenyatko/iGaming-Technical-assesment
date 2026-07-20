@@ -46,14 +46,14 @@ describe('Callbacks e2e', () => {
       .set('X-Brand-Id', 'brand-a')
       .set('Idempotency-Key', 'payment-123')
       .send(payload)
-      .expect(201);
+      .expect(202);
 
     const secondResponse = await request(app.getHttpServer())
       .post('/webhooks/psp/fake')
       .set('X-Brand-Id', 'brand-a')
       .set('Idempotency-Key', 'payment-123')
       .send(payload)
-      .expect(201);
+      .expect(202);
 
     const [{ count: rawEventsCount }] = (await dataSource.query(
       'SELECT COUNT(*)::int AS count FROM raw_events',
@@ -79,21 +79,21 @@ describe('Callbacks e2e', () => {
       .set('X-Brand-Id', 'brand-a')
       .set('Idempotency-Key', 'payment-123')
       .send(payload)
-      .expect(201);
+      .expect(202);
 
     await request(app.getHttpServer())
       .post('/webhooks/psp/fake')
       .set('X-Brand-Id', 'brand-a')
       .set('Idempotency-Key', 'payment-123')
       .send(payload)
-      .expect(201);
+      .expect(202);
 
     await request(app.getHttpServer())
       .post('/webhooks/psp/fake')
       .set('X-Brand-Id', 'brand-b')
       .set('Idempotency-Key', 'payment-123')
       .send(payload)
-      .expect(201);
+      .expect(202);
 
     const rows = (await dataSource.query(
       'SELECT brand_id AS "brandId", COUNT(*)::int AS count FROM raw_events GROUP BY brand_id ORDER BY brand_id',
