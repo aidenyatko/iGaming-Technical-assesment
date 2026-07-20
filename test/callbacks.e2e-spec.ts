@@ -108,4 +108,33 @@ describe('Callbacks e2e', () => {
     ]);
     expect(totalCount).toBe(2);
   });
+
+  it('rejects invalid callback input before database insert', async () => {
+    await request(app.getHttpServer())
+      .post(`/webhooks/psp/${'a'.repeat(81)}`)
+      .set('X-Brand-Id', 'brand-a')
+      .set('Idempotency-Key', 'edge-long-provider')
+      .send({ ok: true })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .post('/webhooks/psp/fake')
+      .set('X-Brand-Id', 'brand-a')
+      .set('Idempotency-Key', 'a'.repeat(161))
+      .send({ ok: true })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .post('/webhooks/psp/fake')
+      .set('X-Brand-Id', 'brand-a')
+      .set('Idempotency-Key', 'edge-empty-body')
+      .send({})
+      .expect(400);
+
+    const [{ count: rawEventsCount }] = (await dataSource.query(
+      'SELECT COUNT(*)::int AS count FROM raw_events',
+    )) as Array<{ count: number }>;
+
+    expect(rawEventsCount).toBe(0);
+  });
 });
