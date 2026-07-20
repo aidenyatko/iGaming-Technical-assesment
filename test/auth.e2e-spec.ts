@@ -28,7 +28,7 @@ describe('Auth e2e', () => {
   });
 
   beforeEach(async () => {
-    await dataSource.query(`DELETE FROM users WHERE brand_id = 'brand-race'`);
+    await dataSource.query(`DELETE FROM users WHERE brand_id = 'test-brand-race'`);
   });
 
   afterAll(async () => {
@@ -38,7 +38,7 @@ describe('Auth e2e', () => {
   it('maps concurrent duplicate registration to conflict', async () => {
     const requests = Array.from({ length: 10 }, () =>
       request(app.getHttpServer()).post('/auth/register').send({
-        brandId: 'brand-race',
+        brandId: 'test-brand-race',
         email: 'race@example.com',
         password: 'strong-password',
       }),
@@ -47,7 +47,7 @@ describe('Auth e2e', () => {
     const responses = await Promise.all(requests);
     const statuses = responses.map((response) => response.status).sort();
     const [{ count: usersCount }] = (await dataSource.query(
-      `SELECT COUNT(*)::int AS count FROM users WHERE brand_id = 'brand-race' AND email = 'race@example.com'`,
+      `SELECT COUNT(*)::int AS count FROM users WHERE brand_id = 'test-brand-race' AND email = 'race@example.com'`,
     )) as Array<{ count: number }>;
 
     expect(statuses.filter((status) => status === 201)).toHaveLength(1);
