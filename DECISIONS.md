@@ -25,6 +25,10 @@ Docker Compose builds the NestJS project and starts the compiled app with `npm r
 
 This keeps the reviewer flow deterministic and avoids dev watch mode inside Docker.
 
+For the assessment flow, the app container runs migrations before starting the HTTP server.
+
+In production, migrations would usually run as a separate deployment job.
+
 ## Tenant Isolation
 
 Tenant context is represented by `brandId`.

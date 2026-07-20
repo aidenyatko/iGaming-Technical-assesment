@@ -4,7 +4,9 @@ services:
       context: .
       dockerfile: Dockerfile
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
+    command: sh -c "npm run migration:run && npm run start:prod"
     environment:
       PORT: 3000
       DB_HOST: postgres
@@ -24,6 +26,11 @@ services:
       POSTGRES_DB: app_db
     ports:
       - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app_user -d app_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
