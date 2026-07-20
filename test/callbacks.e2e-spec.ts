@@ -210,4 +210,19 @@ describe('Callbacks e2e', () => {
 
     expect(rawEventsCount).toBe(0);
   });
+
+  it('documents each webhook header only once', async () => {
+    const response = await request(app.getHttpServer()).get('/docs-json').expect(200);
+    const parameters = response.body.paths['/webhooks/psp/{provider}'].post.parameters as Array<{
+      in: string;
+      name: string;
+    }>;
+    const headerNames = parameters
+      .filter((parameter) => parameter.in === 'header')
+      .map((parameter) => parameter.name.toLowerCase());
+
+    expect(headerNames.filter((name) => name === 'x-brand-id')).toHaveLength(1);
+    expect(headerNames.filter((name) => name === 'idempotency-key')).toHaveLength(1);
+    expect(headerNames.filter((name) => name === 'x-webhook-secret')).toHaveLength(1);
+  });
 });

@@ -14,8 +14,9 @@ import { ApiAcceptedResponse, ApiHeader, ApiParam, ApiTags } from '@nestjs/swagg
 import { ErrorCode } from '../../../common/errors/error-code.enum';
 import { ReceiveCallbackUseCase } from '../application/receive-callback.use-case';
 import { CallbackSource } from '../domain/callback-source.enum';
-import { CallbackHeadersDto } from './dto/callback-headers.dto';
 import { CallbackResponseDto } from './dto/callback-response.dto';
+
+type CallbackHeaders = Record<string, string | string[] | undefined>;
 
 @ApiTags('webhooks')
 @Controller('webhooks')
@@ -38,7 +39,7 @@ export class WebhooksController {
   @Post('psp/:provider')
   receivePspCallback(
     @Param('provider') provider: string,
-    @Headers() headers: CallbackHeadersDto,
+    @Headers() headers: CallbackHeaders,
     @Body() payload: unknown,
   ): Promise<CallbackResponseDto> {
     return this.receiveCallback(CallbackSource.PSP, provider, headers, payload);
@@ -53,7 +54,7 @@ export class WebhooksController {
   @Post('gsp/:provider')
   receiveGspCallback(
     @Param('provider') provider: string,
-    @Headers() headers: CallbackHeadersDto,
+    @Headers() headers: CallbackHeaders,
     @Body() payload: unknown,
   ): Promise<CallbackResponseDto> {
     return this.receiveCallback(CallbackSource.GSP, provider, headers, payload);
@@ -62,13 +63,13 @@ export class WebhooksController {
   private receiveCallback(
     source: CallbackSource,
     provider: string,
-    headers: CallbackHeadersDto,
+    headers: CallbackHeaders,
     payload: unknown,
   ): Promise<CallbackResponseDto> {
-    const brandId = headers['x-brand-id'];
-    const idempotencyKey = headers['idempotency-key'];
-    const webhookSecret = headers['x-webhook-secret'];
-    const correlationId = headers['x-correlation-id'];
+    const brandId = this.getSingleHeader(headers, 'x-brand-id');
+    const idempotencyKey = this.getSingleHeader(headers, 'idempotency-key');
+    const webhookSecret = this.getSingleHeader(headers, 'x-webhook-secret');
+    const correlationId = this.getSingleHeader(headers, 'x-correlation-id');
 
     this.assertWebhookSecret(webhookSecret);
 
@@ -127,6 +128,16 @@ export class WebhooksController {
       message,
       details: [{ property }],
     });
+  }
+
+  private getSingleHeader(headers: CallbackHeaders, name: string): string | undefined {
+    const value = headers[name];
+
+    if (Array.isArray(value)) {
+      return value[0];
+    }
+
+    return value;
   }
 
   private assertWebhookSecret(webhookSecret: string | undefined): void {
