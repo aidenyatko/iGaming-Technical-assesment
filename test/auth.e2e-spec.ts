@@ -55,4 +55,37 @@ describe('Auth e2e', () => {
     expect(statuses.every((status) => status === 201 || status === 409)).toBe(true);
     expect(usersCount).toBe(1);
   });
+
+  it('revokes current session on logout', async () => {
+    const credentials = {
+      brandId: 'test-brand-logout',
+      email: 'logout@example.com',
+      password: 'strong-password',
+    };
+
+    await dataSource.query(`DELETE FROM users WHERE brand_id = 'test-brand-logout'`);
+
+    await request(app.getHttpServer()).post('/auth/register').send(credentials).expect(201);
+
+    const loginResponse = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send(credentials)
+      .expect(201);
+    const token = loginResponse.body.token as string;
+
+    await request(app.getHttpServer())
+      .get('/profile/me')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .post('/auth/logout')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(204);
+
+    await request(app.getHttpServer())
+      .get('/profile/me')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(401);
+  });
 });

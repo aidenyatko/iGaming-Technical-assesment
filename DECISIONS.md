@@ -49,6 +49,12 @@ This uses the required `sessions` table directly and avoids storing plain sessio
 
 This keeps tenant checks explicit even after authentication.
 
+`POST /auth/logout` revokes the current session by deleting it.
+
+Login also removes expired sessions before creating a new one.
+
+`sessions.token_hash` is unique so two rows cannot represent the same session token.
+
 ## Password Storage
 
 Passwords are hashed with bcrypt before storage.

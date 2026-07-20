@@ -10,7 +10,7 @@ import {
 import { UserEntity } from './user.entity';
 
 @Entity({ name: 'sessions' })
-@Index('idx_sessions_token_hash', ['tokenHash'])
+@Index('idx_sessions_token_hash', ['tokenHash'], { unique: true })
 @Index('idx_sessions_user_brand', ['userId', 'brandId'])
 export class SessionEntity {
   @PrimaryGeneratedColumn('uuid')
