@@ -119,11 +119,13 @@ This keeps callback acceptance fast and makes money movement auditable.
 
 ## Webhook Tenant Security
 
-For this assessment, `X-Brand-Id` is accepted only together with `X-Webhook-Secret`.
+For this assessment, `X-Brand-Id` is accepted only together with required `X-Webhook-Secret`.
 
 This prevents a random client from choosing another tenant only by changing a header.
 
 In production, tenant identity should be derived from provider credentials, webhook signature configuration, or provider-specific endpoint configuration.
+
+The app fails startup if `WEBHOOK_SECRET` is not configured.
 
 The shared secret is an assessment-friendly trust boundary, not a complete PSP/GSP signature implementation.
 

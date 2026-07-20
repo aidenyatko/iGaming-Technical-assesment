@@ -159,11 +159,7 @@ export class WebhooksController {
   }
 
   private assertWebhookSecret(webhookSecret: string | undefined): void {
-    const expectedSecret = this.configService.get<string>('WEBHOOK_SECRET');
-
-    if (!expectedSecret) {
-      return;
-    }
+    const expectedSecret = this.configService.getOrThrow<string>('WEBHOOK_SECRET');
 
     if (webhookSecret !== expectedSecret) {
       throw new UnauthorizedException('Invalid webhook secret');
