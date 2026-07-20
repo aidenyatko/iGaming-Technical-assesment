@@ -30,6 +30,9 @@ export class IdempotencyKeyEntity {
   @Column({ type: 'varchar', length: 160 })
   key!: string;
 
+  @Column({ name: 'request_hash', type: 'varchar', length: 64 })
+  requestHash!: string;
+
   @Column({ name: 'raw_event_id', type: 'uuid', nullable: true })
   rawEventId!: string | null;
 

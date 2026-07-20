@@ -61,6 +61,7 @@ export class CreateInitialSchema1720000000000 implements MigrationInterface {
         "source" "callback_source" NOT NULL,
         "provider" varchar(80) NOT NULL,
         "key" varchar(160) NOT NULL,
+        "request_hash" varchar(64) NOT NULL,
         "raw_event_id" uuid,
         "created_at" timestamptz NOT NULL DEFAULT now(),
         CONSTRAINT "uq_idempotency_keys_scope_key" UNIQUE ("brand_id", "source", "provider", "key"),

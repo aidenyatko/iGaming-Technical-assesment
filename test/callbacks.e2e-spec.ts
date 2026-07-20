@@ -137,4 +137,26 @@ describe('Callbacks e2e', () => {
 
     expect(rawEventsCount).toBe(0);
   });
+
+  it('rejects same idempotency key with different payload', async () => {
+    await request(app.getHttpServer())
+      .post('/webhooks/psp/fake')
+      .set('X-Brand-Id', 'brand-a')
+      .set('Idempotency-Key', 'payment-777')
+      .send({ paymentId: 'payment-777', amount: 100, status: 'success' })
+      .expect(202);
+
+    await request(app.getHttpServer())
+      .post('/webhooks/psp/fake')
+      .set('X-Brand-Id', 'brand-a')
+      .set('Idempotency-Key', 'payment-777')
+      .send({ paymentId: 'payment-777', amount: 999999, status: 'failed' })
+      .expect(409);
+
+    const [{ count: rawEventsCount }] = (await dataSource.query(
+      'SELECT COUNT(*)::int AS count FROM raw_events',
+    )) as Array<{ count: number }>;
+
+    expect(rawEventsCount).toBe(1);
+  });
 });
