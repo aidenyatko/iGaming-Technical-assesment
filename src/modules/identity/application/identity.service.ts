@@ -1,7 +1,7 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
-import { Repository } from 'typeorm';
+import { QueryFailedError, Repository } from 'typeorm';
 import { SessionEntity } from '../infrastructure/entities/session.entity';
 import { UserEntity } from '../infrastructure/entities/user.entity';
 import { LoginRequestDto } from '../presentation/dto/login-request.dto';
@@ -56,7 +56,7 @@ export class IdentityService {
       email: normalizedEmail,
       passwordHash,
     });
-    const savedUser = await this.usersRepository.save(user);
+    const savedUser = await this.saveUserOrThrowConflict(user);
 
     return {
       id: savedUser.id,
@@ -120,5 +120,21 @@ export class IdentityService {
       brandId: user.brandId,
       email: user.email,
     };
+  }
+
+  private async saveUserOrThrowConflict(user: UserEntity): Promise<UserEntity> {
+    try {
+      return await this.usersRepository.save(user);
+    } catch (error) {
+      if (this.isUniqueViolation(error)) {
+        throw new ConflictException('User already exists');
+      }
+
+      throw error;
+    }
+  }
+
+  private isUniqueViolation(error: unknown): boolean {
+    return error instanceof QueryFailedError && error.driverError?.code === '23505';
   }
 }
