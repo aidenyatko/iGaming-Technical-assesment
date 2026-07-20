@@ -147,6 +147,29 @@ describe('Callbacks e2e', () => {
     expect(rawEventsCount).toBe(0);
   });
 
+  it('rejects too long correlation id before database insert', async () => {
+    await request(app.getHttpServer())
+      .post('/webhooks/psp/fake')
+      .set('X-Brand-Id', 'test-brand-a')
+      .set('Idempotency-Key', 'edge-long-correlation-id')
+      .set('X-Webhook-Secret', 'local-webhook-secret')
+      .set('X-Correlation-Id', 'a'.repeat(121))
+      .send({ ok: true })
+      .expect(400)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({
+          code: 'VALIDATION_ERROR',
+          message: 'X-Correlation-Id must be at most 120 characters',
+        });
+      });
+
+    const [{ count: rawEventsCount }] = (await dataSource.query(
+      `SELECT COUNT(*)::int AS count FROM raw_events WHERE brand_id LIKE 'test-%'`,
+    )) as Array<{ count: number }>;
+
+    expect(rawEventsCount).toBe(0);
+  });
+
   it('rejects same idempotency key with different payload', async () => {
     await request(app.getHttpServer())
       .post('/webhooks/psp/fake')

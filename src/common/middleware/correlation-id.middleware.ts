@@ -1,8 +1,10 @@
-import { Injectable, Logger, NestMiddleware } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NestMiddleware } from '@nestjs/common';
 import { NextFunction, Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
+import { ErrorCode } from '../errors/error-code.enum';
 
 export const CORRELATION_ID_HEADER = 'x-correlation-id';
+const MAX_CORRELATION_ID_LENGTH = 120;
 
 @Injectable()
 export class CorrelationIdMiddleware implements NestMiddleware {
@@ -34,9 +36,25 @@ export class CorrelationIdMiddleware implements NestMiddleware {
     const incomingCorrelationId = request.headers[CORRELATION_ID_HEADER];
 
     if (Array.isArray(incomingCorrelationId)) {
-      return incomingCorrelationId[0] ?? randomUUID();
+      return this.normalizeCorrelationId(incomingCorrelationId[0]);
     }
 
-    return incomingCorrelationId ?? randomUUID();
+    return this.normalizeCorrelationId(incomingCorrelationId);
+  }
+
+  private normalizeCorrelationId(correlationId: string | undefined): string {
+    if (!correlationId) {
+      return randomUUID();
+    }
+
+    if (correlationId.length > MAX_CORRELATION_ID_LENGTH) {
+      throw new BadRequestException({
+        code: ErrorCode.ValidationError,
+        message: 'X-Correlation-Id must be at most 120 characters',
+        details: [{ property: CORRELATION_ID_HEADER }],
+      });
+    }
+
+    return correlationId;
   }
 }
