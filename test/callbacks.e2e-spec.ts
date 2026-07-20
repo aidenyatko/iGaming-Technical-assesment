@@ -28,8 +28,8 @@ describe('Callbacks e2e', () => {
   });
 
   beforeEach(async () => {
-    await dataSource.query('DELETE FROM idempotency_keys');
-    await dataSource.query('DELETE FROM raw_events');
+    await dataSource.query(`DELETE FROM idempotency_keys WHERE brand_id LIKE 'test-%'`);
+    await dataSource.query(`DELETE FROM raw_events WHERE brand_id LIKE 'test-%'`);
   });
 
   afterAll(async () => {
@@ -44,7 +44,7 @@ describe('Callbacks e2e', () => {
 
     const firstResponse = await request(app.getHttpServer())
       .post('/webhooks/psp/fake')
-      .set('X-Brand-Id', 'brand-a')
+      .set('X-Brand-Id', 'test-brand-a')
       .set('Idempotency-Key', 'payment-123')
       .set('X-Webhook-Secret', 'local-webhook-secret')
       .send(payload)
@@ -52,17 +52,17 @@ describe('Callbacks e2e', () => {
 
     const secondResponse = await request(app.getHttpServer())
       .post('/webhooks/psp/fake')
-      .set('X-Brand-Id', 'brand-a')
+      .set('X-Brand-Id', 'test-brand-a')
       .set('Idempotency-Key', 'payment-123')
       .set('X-Webhook-Secret', 'local-webhook-secret')
       .send(payload)
       .expect(202);
 
     const [{ count: rawEventsCount }] = (await dataSource.query(
-      'SELECT COUNT(*)::int AS count FROM raw_events',
+      `SELECT COUNT(*)::int AS count FROM raw_events WHERE brand_id LIKE 'test-%'`,
     )) as Array<{ count: number }>;
     const [{ count: idempotencyKeysCount }] = (await dataSource.query(
-      'SELECT COUNT(*)::int AS count FROM idempotency_keys',
+      `SELECT COUNT(*)::int AS count FROM idempotency_keys WHERE brand_id LIKE 'test-%'`,
     )) as Array<{ count: number }>;
 
     expect(firstResponse.body).toEqual({ accepted: true, duplicate: false });
@@ -79,7 +79,7 @@ describe('Callbacks e2e', () => {
 
     await request(app.getHttpServer())
       .post('/webhooks/psp/fake')
-      .set('X-Brand-Id', 'brand-a')
+      .set('X-Brand-Id', 'test-brand-a')
       .set('Idempotency-Key', 'payment-123')
       .set('X-Webhook-Secret', 'local-webhook-secret')
       .send(payload)
@@ -87,7 +87,7 @@ describe('Callbacks e2e', () => {
 
     await request(app.getHttpServer())
       .post('/webhooks/psp/fake')
-      .set('X-Brand-Id', 'brand-a')
+      .set('X-Brand-Id', 'test-brand-a')
       .set('Idempotency-Key', 'payment-123')
       .set('X-Webhook-Secret', 'local-webhook-secret')
       .send(payload)
@@ -95,22 +95,22 @@ describe('Callbacks e2e', () => {
 
     await request(app.getHttpServer())
       .post('/webhooks/psp/fake')
-      .set('X-Brand-Id', 'brand-b')
+      .set('X-Brand-Id', 'test-brand-b')
       .set('Idempotency-Key', 'payment-123')
       .set('X-Webhook-Secret', 'local-webhook-secret')
       .send(payload)
       .expect(202);
 
     const rows = (await dataSource.query(
-      'SELECT brand_id AS "brandId", COUNT(*)::int AS count FROM raw_events GROUP BY brand_id ORDER BY brand_id',
+      `SELECT brand_id AS "brandId", COUNT(*)::int AS count FROM raw_events WHERE brand_id LIKE 'test-%' GROUP BY brand_id ORDER BY brand_id`,
     )) as Array<{ brandId: string; count: number }>;
     const [{ count: totalCount }] = (await dataSource.query(
-      'SELECT COUNT(*)::int AS count FROM raw_events',
+      `SELECT COUNT(*)::int AS count FROM raw_events WHERE brand_id LIKE 'test-%'`,
     )) as Array<{ count: number }>;
 
     expect(rows).toEqual([
-      { brandId: 'brand-a', count: 1 },
-      { brandId: 'brand-b', count: 1 },
+      { brandId: 'test-brand-a', count: 1 },
+      { brandId: 'test-brand-b', count: 1 },
     ]);
     expect(totalCount).toBe(2);
   });
@@ -118,7 +118,7 @@ describe('Callbacks e2e', () => {
   it('rejects invalid callback input before database insert', async () => {
     await request(app.getHttpServer())
       .post(`/webhooks/psp/${'a'.repeat(81)}`)
-      .set('X-Brand-Id', 'brand-a')
+      .set('X-Brand-Id', 'test-brand-a')
       .set('Idempotency-Key', 'edge-long-provider')
       .set('X-Webhook-Secret', 'local-webhook-secret')
       .send({ ok: true })
@@ -126,7 +126,7 @@ describe('Callbacks e2e', () => {
 
     await request(app.getHttpServer())
       .post('/webhooks/psp/fake')
-      .set('X-Brand-Id', 'brand-a')
+      .set('X-Brand-Id', 'test-brand-a')
       .set('Idempotency-Key', 'a'.repeat(161))
       .set('X-Webhook-Secret', 'local-webhook-secret')
       .send({ ok: true })
@@ -134,14 +134,14 @@ describe('Callbacks e2e', () => {
 
     await request(app.getHttpServer())
       .post('/webhooks/psp/fake')
-      .set('X-Brand-Id', 'brand-a')
+      .set('X-Brand-Id', 'test-brand-a')
       .set('Idempotency-Key', 'edge-empty-body')
       .set('X-Webhook-Secret', 'local-webhook-secret')
       .send({})
       .expect(400);
 
     const [{ count: rawEventsCount }] = (await dataSource.query(
-      'SELECT COUNT(*)::int AS count FROM raw_events',
+      `SELECT COUNT(*)::int AS count FROM raw_events WHERE brand_id LIKE 'test-%'`,
     )) as Array<{ count: number }>;
 
     expect(rawEventsCount).toBe(0);
@@ -150,7 +150,7 @@ describe('Callbacks e2e', () => {
   it('rejects same idempotency key with different payload', async () => {
     await request(app.getHttpServer())
       .post('/webhooks/psp/fake')
-      .set('X-Brand-Id', 'brand-a')
+      .set('X-Brand-Id', 'test-brand-a')
       .set('Idempotency-Key', 'payment-777')
       .set('X-Webhook-Secret', 'local-webhook-secret')
       .send({ paymentId: 'payment-777', amount: 100, status: 'success' })
@@ -158,14 +158,14 @@ describe('Callbacks e2e', () => {
 
     await request(app.getHttpServer())
       .post('/webhooks/psp/fake')
-      .set('X-Brand-Id', 'brand-a')
+      .set('X-Brand-Id', 'test-brand-a')
       .set('Idempotency-Key', 'payment-777')
       .set('X-Webhook-Secret', 'local-webhook-secret')
       .send({ paymentId: 'payment-777', amount: 999999, status: 'failed' })
       .expect(409);
 
     const [{ count: rawEventsCount }] = (await dataSource.query(
-      'SELECT COUNT(*)::int AS count FROM raw_events',
+      `SELECT COUNT(*)::int AS count FROM raw_events WHERE brand_id LIKE 'test-%'`,
     )) as Array<{ count: number }>;
 
     expect(rawEventsCount).toBe(1);
@@ -174,13 +174,13 @@ describe('Callbacks e2e', () => {
   it('rejects callbacks without trusted webhook secret', async () => {
     await request(app.getHttpServer())
       .post('/webhooks/psp/fake')
-      .set('X-Brand-Id', 'brand-victim')
+      .set('X-Brand-Id', 'test-brand-victim')
       .set('Idempotency-Key', 'tenant-victim-1')
       .send({ paymentId: 'tenant-victim-1', amount: 100 })
       .expect(401);
 
     const [{ count: rawEventsCount }] = (await dataSource.query(
-      'SELECT COUNT(*)::int AS count FROM raw_events',
+      `SELECT COUNT(*)::int AS count FROM raw_events WHERE brand_id LIKE 'test-%'`,
     )) as Array<{ count: number }>;
 
     expect(rawEventsCount).toBe(0);
