@@ -66,6 +66,8 @@ export class IdentityService {
   }
 
   async login(input: LoginRequestDto): Promise<LoginResponse> {
+    await this.deleteExpiredSessions();
+
     const normalizedEmail = input.email.toLowerCase();
     const user = await this.usersRepository.findOne({
       where: {
@@ -122,6 +124,10 @@ export class IdentityService {
     };
   }
 
+  async logout(sessionId: string): Promise<void> {
+    await this.sessionsRepository.delete({ id: sessionId });
+  }
+
   private async saveUserOrThrowConflict(user: UserEntity): Promise<UserEntity> {
     try {
       return await this.usersRepository.save(user);
@@ -136,5 +142,13 @@ export class IdentityService {
 
   private isUniqueViolation(error: unknown): boolean {
     return error instanceof QueryFailedError && error.driverError?.code === '23505';
+  }
+
+  private async deleteExpiredSessions(): Promise<void> {
+    await this.sessionsRepository
+      .createQueryBuilder()
+      .delete()
+      .where('expires_at <= NOW()')
+      .execute();
   }
 }

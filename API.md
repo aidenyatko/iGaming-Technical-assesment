@@ -114,6 +114,28 @@ curl http://localhost:3000/profile/me \
   -H "X-Correlation-Id: profile-example"
 ```
 
+## Logout
+
+```http
+POST /auth/logout
+Authorization: Bearer <token>
+X-Correlation-Id: logout-example
+```
+
+Response:
+
+```http
+204 No Content
+```
+
+Curl:
+
+```bash
+curl -X POST http://localhost:3000/auth/logout \
+  -H "Authorization: Bearer <token>" \
+  -H "X-Correlation-Id: logout-example"
+```
+
 ## PSP Callback
 
 ```http
