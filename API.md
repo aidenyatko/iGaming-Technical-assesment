@@ -120,6 +120,7 @@ POST /webhooks/psp/fake
 Content-Type: application/json
 X-Brand-Id: brand-a
 Idempotency-Key: payment-123
+X-Webhook-Secret: local-webhook-secret
 X-Correlation-Id: psp-example
 ```
 
@@ -140,6 +141,7 @@ curl -X POST http://localhost:3000/webhooks/psp/fake \
   -H "Content-Type: application/json" \
   -H "X-Brand-Id: brand-a" \
   -H "Idempotency-Key: payment-123" \
+  -H "X-Webhook-Secret: local-webhook-secret" \
   -H "X-Correlation-Id: psp-example" \
   -d '{"paymentId":"payment-123","status":"success","amount":100}'
 ```
@@ -171,6 +173,7 @@ POST /webhooks/gsp/fake
 Content-Type: application/json
 X-Brand-Id: brand-a
 Idempotency-Key: round-123
+X-Webhook-Secret: local-webhook-secret
 X-Correlation-Id: gsp-example
 ```
 
@@ -191,6 +194,7 @@ curl -X POST http://localhost:3000/webhooks/gsp/fake \
   -H "Content-Type: application/json" \
   -H "X-Brand-Id: brand-a" \
   -H "Idempotency-Key: round-123" \
+  -H "X-Webhook-Secret: local-webhook-secret" \
   -H "X-Correlation-Id: gsp-example" \
   -d '{"roundId":"round-123","status":"finished","winAmount":25}'
 ```
@@ -213,6 +217,7 @@ curl -X POST http://localhost:3000/webhooks/psp/fake \
   -H "Content-Type: application/json" \
   -H "X-Brand-Id: brand-b" \
   -H "Idempotency-Key: payment-123" \
+  -H "X-Webhook-Secret: local-webhook-secret" \
   -d '{"paymentId":"payment-123","status":"success","amount":100}'
 ```
 

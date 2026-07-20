@@ -12,6 +12,7 @@ services:
       DB_USERNAME: app_user
       DB_PASSWORD: app_password
       DB_DATABASE: app_db
+      WEBHOOK_SECRET: local-webhook-secret
     ports:
       - "3000:3000"
     volumes:

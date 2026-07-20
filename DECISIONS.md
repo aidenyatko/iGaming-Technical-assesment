@@ -97,11 +97,13 @@ This keeps callback acceptance fast and makes money movement auditable.
 
 ## Webhook Tenant Security
 
-For this assessment, `X-Brand-Id` is accepted as tenant input.
+For this assessment, `X-Brand-Id` is accepted only together with `X-Webhook-Secret`.
 
-In production, this should be derived from trusted provider credentials, webhook signature configuration, or provider-specific endpoint configuration.
+This prevents a random client from choosing another tenant only by changing a header.
 
-The request header is useful for local testing, but it should not be the only tenant trust boundary in a real money system.
+In production, tenant identity should be derived from provider credentials, webhook signature configuration, or provider-specific endpoint configuration.
+
+The shared secret is an assessment-friendly trust boundary, not a complete PSP/GSP signature implementation.
 
 ## Test Coverage
 

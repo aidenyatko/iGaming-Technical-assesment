@@ -9,6 +9,7 @@ process.env.DB_PORT = '5432';
 process.env.DB_USERNAME = 'app_user';
 process.env.DB_PASSWORD = 'app_password';
 process.env.DB_DATABASE = 'app_db';
+process.env.WEBHOOK_SECRET = 'local-webhook-secret';
 
 import { AppModule } from '../src/app.module';
 
@@ -45,6 +46,7 @@ describe('Callbacks e2e', () => {
       .post('/webhooks/psp/fake')
       .set('X-Brand-Id', 'brand-a')
       .set('Idempotency-Key', 'payment-123')
+      .set('X-Webhook-Secret', 'local-webhook-secret')
       .send(payload)
       .expect(202);
 
@@ -52,6 +54,7 @@ describe('Callbacks e2e', () => {
       .post('/webhooks/psp/fake')
       .set('X-Brand-Id', 'brand-a')
       .set('Idempotency-Key', 'payment-123')
+      .set('X-Webhook-Secret', 'local-webhook-secret')
       .send(payload)
       .expect(202);
 
@@ -78,6 +81,7 @@ describe('Callbacks e2e', () => {
       .post('/webhooks/psp/fake')
       .set('X-Brand-Id', 'brand-a')
       .set('Idempotency-Key', 'payment-123')
+      .set('X-Webhook-Secret', 'local-webhook-secret')
       .send(payload)
       .expect(202);
 
@@ -85,6 +89,7 @@ describe('Callbacks e2e', () => {
       .post('/webhooks/psp/fake')
       .set('X-Brand-Id', 'brand-a')
       .set('Idempotency-Key', 'payment-123')
+      .set('X-Webhook-Secret', 'local-webhook-secret')
       .send(payload)
       .expect(202);
 
@@ -92,6 +97,7 @@ describe('Callbacks e2e', () => {
       .post('/webhooks/psp/fake')
       .set('X-Brand-Id', 'brand-b')
       .set('Idempotency-Key', 'payment-123')
+      .set('X-Webhook-Secret', 'local-webhook-secret')
       .send(payload)
       .expect(202);
 
@@ -114,6 +120,7 @@ describe('Callbacks e2e', () => {
       .post(`/webhooks/psp/${'a'.repeat(81)}`)
       .set('X-Brand-Id', 'brand-a')
       .set('Idempotency-Key', 'edge-long-provider')
+      .set('X-Webhook-Secret', 'local-webhook-secret')
       .send({ ok: true })
       .expect(400);
 
@@ -121,6 +128,7 @@ describe('Callbacks e2e', () => {
       .post('/webhooks/psp/fake')
       .set('X-Brand-Id', 'brand-a')
       .set('Idempotency-Key', 'a'.repeat(161))
+      .set('X-Webhook-Secret', 'local-webhook-secret')
       .send({ ok: true })
       .expect(400);
 
@@ -128,6 +136,7 @@ describe('Callbacks e2e', () => {
       .post('/webhooks/psp/fake')
       .set('X-Brand-Id', 'brand-a')
       .set('Idempotency-Key', 'edge-empty-body')
+      .set('X-Webhook-Secret', 'local-webhook-secret')
       .send({})
       .expect(400);
 
@@ -143,6 +152,7 @@ describe('Callbacks e2e', () => {
       .post('/webhooks/psp/fake')
       .set('X-Brand-Id', 'brand-a')
       .set('Idempotency-Key', 'payment-777')
+      .set('X-Webhook-Secret', 'local-webhook-secret')
       .send({ paymentId: 'payment-777', amount: 100, status: 'success' })
       .expect(202);
 
@@ -150,6 +160,7 @@ describe('Callbacks e2e', () => {
       .post('/webhooks/psp/fake')
       .set('X-Brand-Id', 'brand-a')
       .set('Idempotency-Key', 'payment-777')
+      .set('X-Webhook-Secret', 'local-webhook-secret')
       .send({ paymentId: 'payment-777', amount: 999999, status: 'failed' })
       .expect(409);
 
@@ -158,5 +169,20 @@ describe('Callbacks e2e', () => {
     )) as Array<{ count: number }>;
 
     expect(rawEventsCount).toBe(1);
+  });
+
+  it('rejects callbacks without trusted webhook secret', async () => {
+    await request(app.getHttpServer())
+      .post('/webhooks/psp/fake')
+      .set('X-Brand-Id', 'brand-victim')
+      .set('Idempotency-Key', 'tenant-victim-1')
+      .send({ paymentId: 'tenant-victim-1', amount: 100 })
+      .expect(401);
+
+    const [{ count: rawEventsCount }] = (await dataSource.query(
+      'SELECT COUNT(*)::int AS count FROM raw_events',
+    )) as Array<{ count: number }>;
+
+    expect(rawEventsCount).toBe(0);
   });
 });
