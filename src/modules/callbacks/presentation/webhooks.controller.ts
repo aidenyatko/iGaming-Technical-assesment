@@ -7,7 +7,9 @@ import {
   HttpStatus,
   Param,
   Post,
+  UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ApiAcceptedResponse, ApiHeader, ApiParam, ApiTags } from '@nestjs/swagger';
 import { ErrorCode } from '../../../common/errors/error-code.enum';
 import { ReceiveCallbackUseCase } from '../application/receive-callback.use-case';
@@ -22,11 +24,15 @@ export class WebhooksController {
   private readonly maxProviderLength = 80;
   private readonly maxIdempotencyKeyLength = 160;
 
-  constructor(private readonly receiveCallbackUseCase: ReceiveCallbackUseCase) {}
+  constructor(
+    private readonly receiveCallbackUseCase: ReceiveCallbackUseCase,
+    private readonly configService: ConfigService,
+  ) {}
 
   @ApiParam({ name: 'provider', example: 'fake' })
   @ApiHeader({ name: 'X-Brand-Id', example: 'brand-a' })
   @ApiHeader({ name: 'Idempotency-Key', example: 'payment-123' })
+  @ApiHeader({ name: 'X-Webhook-Secret', example: 'local-webhook-secret' })
   @ApiAcceptedResponse({ type: CallbackResponseDto })
   @HttpCode(HttpStatus.ACCEPTED)
   @Post('psp/:provider')
@@ -41,6 +47,7 @@ export class WebhooksController {
   @ApiParam({ name: 'provider', example: 'fake' })
   @ApiHeader({ name: 'X-Brand-Id', example: 'brand-a' })
   @ApiHeader({ name: 'Idempotency-Key', example: 'round-123' })
+  @ApiHeader({ name: 'X-Webhook-Secret', example: 'local-webhook-secret' })
   @ApiAcceptedResponse({ type: CallbackResponseDto })
   @HttpCode(HttpStatus.ACCEPTED)
   @Post('gsp/:provider')
@@ -60,7 +67,10 @@ export class WebhooksController {
   ): Promise<CallbackResponseDto> {
     const brandId = headers['x-brand-id'];
     const idempotencyKey = headers['idempotency-key'];
+    const webhookSecret = headers['x-webhook-secret'];
     const correlationId = headers['x-correlation-id'];
+
+    this.assertWebhookSecret(webhookSecret);
 
     if (!brandId) {
       throw this.validationError('X-Brand-Id header is required', 'x-brand-id');
@@ -95,6 +105,7 @@ export class WebhooksController {
       headers: {
         'x-brand-id': brandId,
         'idempotency-key': idempotencyKey,
+        'x-webhook-secret': '[redacted]',
         'x-correlation-id': correlationId ?? '',
       },
       correlationId: correlationId ?? '',
@@ -116,5 +127,17 @@ export class WebhooksController {
       message,
       details: [{ property }],
     });
+  }
+
+  private assertWebhookSecret(webhookSecret: string | undefined): void {
+    const expectedSecret = this.configService.get<string>('WEBHOOK_SECRET');
+
+    if (!expectedSecret) {
+      return;
+    }
+
+    if (webhookSecret !== expectedSecret) {
+      throw new UnauthorizedException('Invalid webhook secret');
+    }
   }
 }

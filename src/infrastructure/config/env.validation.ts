@@ -1,6 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { Type } from 'class-transformer';
-import { IsInt, IsNotEmpty, IsString, Max, Min, validateSync } from 'class-validator';
+import { IsInt, IsNotEmpty, IsOptional, IsString, Max, Min, validateSync } from 'class-validator';
 
 class EnvironmentVariables {
   @Type(() => Number)
@@ -30,6 +30,10 @@ class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   DB_DATABASE!: string;
+
+  @IsString()
+  @IsOptional()
+  WEBHOOK_SECRET?: string;
 }
 
 export function validateEnvironment(config: Record<string, unknown>): EnvironmentVariables {
