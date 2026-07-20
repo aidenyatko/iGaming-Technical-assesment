@@ -34,6 +34,7 @@ describe('ReceiveCallbackUseCase', () => {
       'PSP',
       'fake',
       'payment-123',
+      expect.any(String),
     ]);
     expect(save).toHaveBeenCalledWith(
       expect.objectContaining({
