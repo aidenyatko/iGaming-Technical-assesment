@@ -34,6 +34,8 @@ docker compose up -d --build
 docker compose exec app npm run migration:run
 ```
 
+The app container runs the compiled NestJS app with `npm run start:prod`.
+
 The API is available at:
 
 ```text
